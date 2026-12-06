@@ -2,6 +2,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../src/models/userModel');
+const Article = require('../src/models/articleModel');
 
 // Utilitaire de génération de Token JWT
 const generateToken = (id, role) => {
@@ -13,7 +14,7 @@ const generateToken = (id, role) => {
 // POST /api/users/register (Inscription)
 const registerUser = async (req, res) => {
   try {
-    const { name, email, password, age } = req.body;
+    const { name, email, password, age, bio, phone } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({
@@ -38,6 +39,8 @@ const registerUser = async (req, res) => {
       email,
       password: hashedPassword,
       age,
+      bio,
+      phone,
       role: 'user'
     });
 
@@ -116,6 +119,67 @@ const getAllUsers = async (req, res) => {
   }
 };
 
+// GET /api/users/:id (Admin uniquement)
+const getUserById = async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id).select('-password');
+
+    if (!user) {
+      return res.status(404).json({
+        message: 'Utilisateur non trouvé'
+      });
+    }
+
+    res.status(200).json(user);
+  } catch (err) {
+    // Identifiant mal formé (ex : /api/users/abc)
+    if (err.name === 'CastError') {
+      return res.status(400).json({
+        message: 'Identifiant de ressource invalide (format ObjectId attendu)'
+      });
+    }
+
+    res.status(500).json({ message: err.message });
+  }
+};
+
+// DELETE /api/users/:id (Admin uniquement) avec vérification d'intégrité
+const deleteUser = async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id);
+
+    if (!user) {
+      return res.status(404).json({
+        message: 'Utilisateur non trouvé'
+      });
+    }
+
+    // Intégrité référentielle : un auteur ayant publié ne peut pas être supprimé
+    const articleExistant = await Article.findOne({ author: req.params.id });
+
+    if (articleExistant) {
+      return res.status(400).json({
+        message: 'Impossible de supprimer un utilisateur ayant des articles publies'
+      });
+    }
+
+    await User.findByIdAndDelete(req.params.id);
+
+    res.status(200).json({
+      message: 'Utilisateur supprimé avec succès',
+      id: req.params.id
+    });
+  } catch (err) {
+    if (err.name === 'CastError') {
+      return res.status(400).json({
+        message: 'Identifiant de ressource invalide (format ObjectId attendu)'
+      });
+    }
+
+    res.status(500).json({ message: err.message });
+  }
+};
+
 const updateUserRole = async (req, res) => {
   try {
     const { role } = req.body;
@@ -188,6 +252,8 @@ module.exports = {
   loginUser,
   getUserProfile,
   getAllUsers,
+  getUserById,
+  deleteUser,
   updatePassword,
   updateUserRole
 };

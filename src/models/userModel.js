@@ -32,6 +32,16 @@ const userSchema = new mongoose.Schema(
     age: {
       type: Number,
       min: [4, "L’age minimum autorise est de 4 ans"]
+    },
+    bio: {
+      type: String,
+      trim: true,
+      maxlength: [200, 'La biographie ne peut pas dépasser 200 caractères']
+    },
+    phone: {
+      type: String,
+      trim: true,
+      match: [/^\d{8}$/, 'Numéro de 8 chiffres requis']
     }
   },
   { timestamps: true }
