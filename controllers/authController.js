@@ -20,6 +20,14 @@ const register = async (req, res) => {
       });
     }
 
+    // Le minlength du schéma s'applique au hash (60 caractères) :
+    // la longueur du mot de passe saisi doit donc être vérifiée AVANT le hachage
+    if (password.length < 6) {
+      return res.status(400).json({
+        message: 'Le mot de passe doit comporter au moins 6 caracteres'
+      });
+    }
+
     const existingUser = await User.findOne({ email });
 
     if (existingUser) {
