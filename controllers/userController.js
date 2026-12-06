@@ -3,6 +3,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../src/models/userModel');
 const Article = require('../src/models/articleModel');
+const { estNonVide, estEmailValide } = require('../utils/validators');
 
 // Utilitaire de génération de Token JWT
 const generateToken = (id, role) => {
@@ -19,6 +20,17 @@ const registerUser = async (req, res) => {
     if (!name || !email || !password) {
       return res.status(400).json({
         message: 'Nom, email et mot de passe requis'
+      });
+    }
+
+    // Séance 2 - Exercice 2 : module utilitaire de validation réutilisable
+    if (!estNonVide(name)) {
+      return res.status(400).json({ message: 'Le nom ne peut pas être vide' });
+    }
+
+    if (!estEmailValide(email)) {
+      return res.status(400).json({
+        message: "Format d'email invalide (il doit contenir @ et .)"
       });
     }
 
@@ -109,10 +121,13 @@ const getUserProfile = async (req, res) => {
   }
 };
 
-// GET /api/users (Admin uniquement)
+// GET /api/users (Admin uniquement) - filtre optionnel ?role=admin|user (Séance 2)
 const getAllUsers = async (req, res) => {
   try {
-    const users = await User.find().select('-password');
+    const { role } = req.query;
+    const filtre = role ? { role } : {};
+
+    const users = await User.find(filtre).select('-password');
     res.status(200).json(users);
   } catch (err) {
     res.status(500).json({ message: err.message });

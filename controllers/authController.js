@@ -2,6 +2,7 @@
 const User = require('../src/models/userModel');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { estNonVide, estEmailValide } = require('../utils/validators');
 
 const register = async (req, res) => {
   try {
@@ -10,6 +11,12 @@ const register = async (req, res) => {
     if (!name || !email || !password) {
       return res.status(400).json({
         message: 'Le nom, l’email et le mot de passe sont obligatoires.'
+      });
+    }
+
+    if (!estNonVide(name) || !estEmailValide(email)) {
+      return res.status(400).json({
+        message: 'Nom vide ou format d’email invalide.'
       });
     }
 

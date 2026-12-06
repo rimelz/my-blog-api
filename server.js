@@ -28,6 +28,30 @@ app.get('/', (req, res) => {
   res.send('Bienvenue sur l’API de mon blog !');
 });
 
+// Séance 1 - Exercice 1 : informations sur l'application
+app.get('/about', (req, res) => {
+  res.json({
+    application: 'My Blog API',
+    student: 'Rimel ZOUARI',
+    version: '1.0.0'
+  });
+});
+
+// Séance 1 - Exercice 1 : réception d'un message de contact
+app.post('/contact', (req, res) => {
+  const { email, message } = req.body;
+
+  if (!email || !message) {
+    return res.status(400).json({
+      error: "L'email et le message sont obligatoires"
+    });
+  }
+
+  res.status(200).json({
+    message: 'Merci, votre message a bien été reçu'
+  });
+});
+
 // Connexion à MongoDB puis démarrage du serveur
 (async () => {
   try {
